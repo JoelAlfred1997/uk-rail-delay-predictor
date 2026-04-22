@@ -1,0 +1,60 @@
+project:
+  name: "uk-rail-delay-predictor"
+  version: "1.0.0"
+  random_seed: 42
+
+paths:
+  raw_data: "data/raw/rail_performance.csv"
+  processed_data: "data/processed/features.parquet"
+  models_dir: "models/"
+  logs_dir: "logs/"
+
+data:
+  n_records: 120000          # synthetic dataset size
+  delay_threshold_mins: 5    # minutes late = "delayed"
+  test_months: 3             # hold-out period for final evaluation
+  val_months: 2              # validation window in time-series CV
+  n_cv_splits: 5
+
+features:
+  cyclical_encode: ["hour", "month", "day_of_week"]
+  lag_windows_days: [7, 14, 30]
+  categorical_cols:
+    - "toc"
+    - "origin_station"
+    - "destination_station"
+    - "route_corridor"
+
+models:
+  logistic_regression:
+    C: 1.0
+    max_iter: 1000
+    class_weight: "balanced"
+
+  random_forest:
+    n_estimators: 100
+    max_depth: 12
+    min_samples_leaf: 20
+    n_jobs: -1
+    class_weight: "balanced"
+
+  xgboost:
+    n_estimators: 300
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    eval_metric: "auc"
+    early_stopping_rounds: 20
+
+  lightgbm:
+    n_estimators: 300
+    learning_rate: 0.05
+    max_depth: 6
+    num_leaves: 50
+    subsample: 0.8
+
+evaluation:
+  primary_metric: "roc_auc"
+  report_metrics: ["accuracy", "f1", "roc_auc", "average_precision"]
+  threshold: 0.5
